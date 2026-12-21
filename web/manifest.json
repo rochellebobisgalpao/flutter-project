@@ -1,0 +1,12 @@
+{
+  "name": "RBG Music",
+  "short_name": "RBG Music",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#101010",
+  "theme_color": "#101010",
+  "description": "RBG Music player",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false,
+  "icons": []
+}
