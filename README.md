@@ -2,6 +2,8 @@
 
 A polished Flutter music player demo with responsive desktop and mobile layouts.
 
+**Live site:** https://rochellebobisgalpao.github.io/flutter-project/
+
 ## Features
 
 - Two album tracks with cover artwork
