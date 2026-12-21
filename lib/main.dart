@@ -50,6 +50,10 @@ class RbgApp extends StatelessWidget {
         textTheme: GoogleFonts.manropeTextTheme(
           ThemeData.dark().textTheme,
         ),
+        colorScheme: const ColorScheme.dark(
+          primary: Color(0xFFE8B04C),
+          surface: Color(0xFF171717),
+        ),
       ),
       home: const MusicPlayer(),
     );
@@ -67,6 +71,7 @@ class _MusicPlayerState extends State<MusicPlayer> {
   final AudioPlayer _player = AudioPlayer();
   int _trackIndex = 0;
   bool _isLoading = false;
+  LoopMode _loopMode = LoopMode.off;
 
   Track get _track => tracks[_trackIndex];
 
@@ -77,8 +82,9 @@ class _MusicPlayerState extends State<MusicPlayer> {
   }
 
   Future<void> _loadTrack() async {
+    final track = _track;
     setState(() => _isLoading = true);
-    await _player.setAsset(_track.audio);
+    await _player.setAsset(track.audio);
     if (mounted) {
       setState(() => _isLoading = false);
     }
@@ -102,59 +108,145 @@ class _MusicPlayerState extends State<MusicPlayer> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1100),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final isWide = constraints.maxWidth > 760;
-                final content = isWide
-                    ? Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF202020), Color(0xFF0B0B0B)],
+          ),
+        ),
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isWide = constraints.maxWidth >= 820;
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        isWide ? 48 : 20,
+                        isWide ? 24 : 16,
+                        isWide ? 48 : 20,
+                        isWide ? 32 : 20,
+                      ),
+                      child: Column(
                         children: [
-                          Expanded(flex: 5, child: _Cover(track: _track)),
-                          const SizedBox(width: 56),
+                          const _TopBar(),
+                          const SizedBox(height: 24),
                           Expanded(
-                            flex: 6,
-                            child: _PlayerPanel(
-                              track: _track,
-                              trackIndex: _trackIndex,
-                              isLoading: _isLoading,
-                              player: _player,
-                              onTrackChanged: _changeTrack,
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 1180),
+                                child: isWide
+                                    ? Row(
+                                        crossAxisAlignment: CrossAxisAlignment.center,
+                                        children: [
+                                          Expanded(
+                                            flex: 5,
+                                            child: _Cover(track: _track),
+                                          ),
+                                          const SizedBox(width: 64),
+                                          Expanded(
+                                            flex: 6,
+                                            child: _PlayerPanel(
+                                              track: _track,
+                                              trackIndex: _trackIndex,
+                                              isLoading: _isLoading,
+                                              loopMode: _loopMode,
+                                              player: _player,
+                                              onTrackChanged: _changeTrack,
+                                              onLoopModeChanged: (mode) async {
+                                                await _player.setLoopMode(mode);
+                                                setState(() => _loopMode = mode);
+                                              },
+                                            ),
+                                          ),
+                                        ],
+                                      )
+                                    : Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          ConstrainedBox(
+                                            constraints: const BoxConstraints(
+                                              maxWidth: 420,
+                                            ),
+                                            child: _Cover(track: _track),
+                                          ),
+                                          const SizedBox(height: 28),
+                                          _PlayerPanel(
+                                            track: _track,
+                                            trackIndex: _trackIndex,
+                                            isLoading: _isLoading,
+                                            loopMode: _loopMode,
+                                            player: _player,
+                                            onTrackChanged: _changeTrack,
+                                            onLoopModeChanged: (mode) async {
+                                              await _player.setLoopMode(mode);
+                                              setState(() => _loopMode = mode);
+                                            },
+                                          ),
+                                        ],
+                                      ),
+                              ),
                             ),
                           ),
                         ],
-                      )
-                    : SingleChildScrollView(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          children: [
-                            _Cover(track: _track),
-                            const SizedBox(height: 32),
-                            _PlayerPanel(
-                              track: _track,
-                              trackIndex: _trackIndex,
-                              isLoading: _isLoading,
-                              player: _player,
-                              onTrackChanged: _changeTrack,
-                            ),
-                          ],
-                        ),
-                      );
-                return Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isWide ? 40 : 0,
-                    vertical: isWide ? 40 : 0,
+                      ),
+                    ),
                   ),
-                  child: content,
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
         ),
       ),
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: const Color(0xFFE8B04C),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          alignment: Alignment.center,
+          child: const Icon(
+            Icons.music_note_rounded,
+            color: Color(0xFF171717),
+            size: 22,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Text(
+          'RBG',
+          style: GoogleFonts.manrope(
+            fontSize: 18,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 2,
+          ),
+        ),
+        const Spacer(),
+        const Text(
+          'MUSIC PLAYER',
+          style: TextStyle(
+            color: Color(0xFF9D9D9D),
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 2,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -168,21 +260,39 @@ class _Cover extends StatelessWidget {
   Widget build(BuildContext context) {
     return AspectRatio(
       aspectRatio: 1,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x55000000),
-              blurRadius: 40,
-              offset: Offset(0, 20),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(32),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x8A000000),
+                  blurRadius: 50,
+                  offset: Offset(0, 24),
+                ),
+              ],
+              image: DecorationImage(
+                image: AssetImage(track.image),
+                fit: BoxFit.cover,
+              ),
             ),
-          ],
-          image: DecorationImage(
-            image: AssetImage(track.image),
-            fit: BoxFit.cover,
           ),
-        ),
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(32),
+              border: Border.all(
+                color: Colors.white.withOpacity(0.10),
+              ),
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Color(0x26000000)],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -193,15 +303,19 @@ class _PlayerPanel extends StatelessWidget {
     required this.track,
     required this.trackIndex,
     required this.isLoading,
+    required this.loopMode,
     required this.player,
     required this.onTrackChanged,
+    required this.onLoopModeChanged,
   });
 
   final Track track;
   final int trackIndex;
   final bool isLoading;
+  final LoopMode loopMode;
   final AudioPlayer player;
   final Future<void> Function(int) onTrackChanged;
+  final Future<void> Function(LoopMode) onLoopModeChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -209,50 +323,77 @@ class _PlayerPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          'NOW PLAYING',
-          style: GoogleFonts.manrope(
-            color: const Color(0xFFE6A84A),
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 2.4,
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'NOW PLAYING',
+                    style: GoogleFonts.manrope(
+                      color: const Color(0xFFE8B04C),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 2.8,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    track.title,
+                    style: GoogleFonts.playfairDisplay(
+                      fontSize: 42,
+                      height: 1.05,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    track.artist,
+                    style: const TextStyle(
+                      color: Color(0xFFBDBDBD),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.06),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                '${trackIndex + 1} / ${tracks.length}',
+                style: const TextStyle(
+                  color: Color(0xFFCFCFCF),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 12),
-        Text(
-          track.title,
-          style: GoogleFonts.playfairDisplay(
-            fontSize: 44,
-            height: 1,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          track.artist,
-          style: const TextStyle(
-            color: Color(0xFFBDBDBD),
-            fontSize: 16,
-          ),
-        ),
-        const SizedBox(height: 36),
+        const SizedBox(height: 28),
         StreamBuilder<Duration?>(
           stream: player.positionStream,
           builder: (context, positionSnapshot) {
             final position = positionSnapshot.data ?? Duration.zero;
             final duration = player.duration ?? Duration.zero;
             final max = duration.inMilliseconds.toDouble();
-            final value = max == 0
-                ? 0
-                : (position.inMilliseconds.toDouble()).clamp(0, max);
+            final rawValue = position.inMilliseconds.toDouble();
+            final value = max <= 0 ? 0.0 : rawValue.clamp(0.0, max);
             return Column(
               children: [
                 SliderTheme(
                   data: SliderTheme.of(context).copyWith(
-                    activeTrackColor: const Color(0xFFE6A84A),
-                    inactiveTrackColor: const Color(0xFF3A3A3A),
-                    thumbColor: const Color(0xFFE6A84A),
-                    overlayColor: const Color(0x22E6A84A),
+                    activeTrackColor: const Color(0xFFE8B04C),
+                    inactiveTrackColor: const Color(0xFF383838),
+                    thumbColor: const Color(0xFFE8B04C),
+                    overlayColor: const Color(0x22E8B04C),
                     trackHeight: 3,
                     thumbShape: const RoundSliderThumbShape(
                       enabledThumbRadius: 7,
@@ -260,8 +401,8 @@ class _PlayerPanel extends StatelessWidget {
                   ),
                   child: Slider(
                     value: value.toDouble(),
-                    max: max == 0 ? 1 : max,
-                    onChanged: max == 0
+                    max: max <= 0 ? 1 : max,
+                    onChanged: max <= 0
                         ? null
                         : (milliseconds) {
                             player.seek(
@@ -273,136 +414,204 @@ class _PlayerPanel extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(_format(position)),
-                    Text(_format(duration)),
+                    Text(
+                      _format(position),
+                      style: const TextStyle(
+                        color: Color(0xFF9D9D9D),
+                        fontSize: 12,
+                      ),
+                    ),
+                    Text(
+                      _format(duration),
+                      style: const TextStyle(
+                        color: Color(0xFF9D9D9D),
+                        fontSize: 12,
+                      ),
+                    ),
                   ],
                 ),
               ],
             );
           },
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
         Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            IconButton(
-              tooltip: 'Previous',
-              iconSize: 32,
+            _CircleControl(
+              tooltip: loopMode == LoopMode.one
+                  ? 'Repeat one'
+                  : 'Repeat off',
+              icon: loopMode == LoopMode.one
+                  ? Icons.repeat_one_rounded
+                  : Icons.repeat_rounded,
+              selected: loopMode == LoopMode.one,
               onPressed: () {
-                onTrackChanged((trackIndex - 1 + tracks.length) % tracks.length);
-              },
-              icon: const Icon(Icons.skip_previous_rounded),
-            ),
-            const SizedBox(width: 20),
-            StreamBuilder<PlayerState>(
-              stream: player.playerStateStream,
-              builder: (context, snapshot) {
-                final playing = snapshot.data?.playing ?? false;
-                return Container(
-                  width: 76,
-                  height: 76,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFE6A84A),
-                    shape: BoxShape.circle,
-                  ),
-                  child: isLoading
-                      ? const Padding(
-                          padding: EdgeInsets.all(24),
-                          child: CircularProgressIndicator(
-                            strokeWidth: 3,
-                            color: Color(0xFF101010),
-                          ),
-                        )
-                      : IconButton(
-                          tooltip: playing ? 'Pause' : 'Play',
-                          iconSize: 38,
-                          color: const Color(0xFF101010),
-                          onPressed: () {
-                            if (playing) {
-                              player.pause();
-                            } else {
-                              player.play();
-                            }
-                          },
-                          icon: Icon(
-                            playing
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded,
-                          ),
-                        ),
+                onLoopModeChanged(
+                  loopMode == LoopMode.one ? LoopMode.off : LoopMode.one,
                 );
               },
             ),
-            const SizedBox(width: 20),
-            IconButton(
-              tooltip: 'Next',
-              iconSize: 32,
-              onPressed: () {
-                onTrackChanged((trackIndex + 1) % tracks.length);
-              },
-              icon: const Icon(Icons.skip_next_rounded),
-            ),
-          ],
-        ),
-        const SizedBox(height: 28),
-        ...List.generate(tracks.length, (index) {
-          final item = tracks[index];
-          final selected = index == trackIndex;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () => onTrackChanged(index),
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: selected ? const Color(0xFF242424) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(14),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: 'Previous',
+                  iconSize: 34,
+                  onPressed: () {
+                    onTrackChanged(
+                      (trackIndex - 1 + tracks.length) % tracks.length,
+                    );
+                  },
+                  icon: const Icon(Icons.skip_previous_rounded),
                 ),
-                child: Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.asset(
-                        item.image,
-                        width: 48,
-                        height: 48,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.title,
-                            style: TextStyle(
-                              fontWeight:
-                                  selected ? FontWeight.w700 : FontWeight.w500,
-                            ),
-                          ),
-                          Text(
-                            item.artist,
-                            style: const TextStyle(
-                              color: Color(0xFF9D9D9D),
-                              fontSize: 12,
-                            ),
+                const SizedBox(width: 12),
+                StreamBuilder<PlayerState>(
+                  stream: player.playerStateStream,
+                  builder: (context, snapshot) {
+                    final playing = snapshot.data?.playing ?? false;
+                    return Container(
+                      width: 72,
+                      height: 72,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFE8B04C),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0x55E8B04C),
+                            blurRadius: 24,
                           ),
                         ],
                       ),
-                    ),
-                    if (selected)
-                      const Icon(
-                        Icons.graphic_eq_rounded,
-                        color: Color(0xFFE6A84A),
-                      ),
-                  ],
+                      child: isLoading
+                          ? const Padding(
+                              padding: EdgeInsets.all(23),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3,
+                                color: Color(0xFF171717),
+                              ),
+                            )
+                          : IconButton(
+                              tooltip: playing ? 'Pause' : 'Play',
+                              iconSize: 38,
+                              color: const Color(0xFF171717),
+                              onPressed: () {
+                                if (playing) {
+                                  player.pause();
+                                } else {
+                                  player.play();
+                                }
+                              },
+                              icon: Icon(
+                                playing
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                              ),
+                            ),
+                    );
+                  },
                 ),
-              ),
+                const SizedBox(width: 12),
+                IconButton(
+                  tooltip: 'Next',
+                  iconSize: 34,
+                  onPressed: () {
+                    onTrackChanged((trackIndex + 1) % tracks.length);
+                  },
+                  icon: const Icon(Icons.skip_next_rounded),
+                ),
+              ],
             ),
-          );
-        }),
+            _CircleControl(
+              tooltip: 'Volume',
+              icon: Icons.volume_up_rounded,
+              onPressed: () {
+                player.setVolume(player.volume > 0 ? 0 : 1);
+              },
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        Container(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFF181818),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white.withOpacity(0.05)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: List.generate(tracks.length, (index) {
+              final item = tracks[index];
+              final selected = index == trackIndex;
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => onTrackChanged(index),
+                  child: Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? const Color(0x26E8B04C)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(9),
+                          child: Image.asset(
+                            item.image,
+                            width: 52,
+                            height: 52,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.title,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: selected
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                item.artist,
+                                style: const TextStyle(
+                                  color: Color(0xFF9D9D9D),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (selected)
+                          const Padding(
+                            padding: EdgeInsets.only(right: 8),
+                            child: Icon(
+                              Icons.graphic_eq_rounded,
+                              color: Color(0xFFE8B04C),
+                              size: 22,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
       ],
     );
   }
@@ -411,5 +620,37 @@ class _PlayerPanel extends StatelessWidget {
     final minutes = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
     final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
     return '$minutes:$seconds';
+  }
+}
+
+class _CircleControl extends StatelessWidget {
+  const _CircleControl({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+    this.selected = false,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        backgroundColor: selected
+            ? const Color(0x33E8B04C)
+            : Colors.white.withOpacity(0.06),
+        foregroundColor: selected
+            ? const Color(0xFFE8B04C)
+            : const Color(0xFFBDBDBD),
+        minimumSize: const Size(44, 44),
+      ),
+      icon: Icon(icon, size: 20),
+    );
   }
 }
